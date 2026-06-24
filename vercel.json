@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/PDFMatrix_Pro_V4.html",
+      "permanent": false
+    }
+  ]
+}
