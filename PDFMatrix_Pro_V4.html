@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDFMatrix Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+<style>
+:root {
+  --bg: #0b0b0f;
+  --surface: #13131a;
+  --surface2: #1a1a24;
+  --surface3: #22222e;
+  --surface4: #2a2a38;
+  --border: #2a2a3a;
+  --border2: #363648;
+  --border3: #424258;
+  --accent: #6c63ff;
+  --accent2: #8b84ff;
+  --accent-dim: rgba(108,99,255,0.12);
+  --accent-glow: rgba(108,99,255,0.22);
+  --text: #eeedf8;
+  --text2: #8f8ca8;
+  --text3: #555468;
+  --red: #ff5e6e;
+  --red-dim: rgba(255,94,110,0.1);
+  --green: #36d97a;
+  --amber: #f0a928;
+  --amber-dim: rgba(240,169,40,0.1);
+  --r: 10px;
+  --r-sm: 6px;
+  --r-lg: 14px;
+}
+
+/* Light Theme Variables */
+body.light-mode {
+  --bg: #f4f4f9;
+  --surface: #ffffff;
+  --surface2: #f8f9fa;
+  --surface3: #e9ecef;
+  --surface4: #dee2e6;
+  --border: #ced4da;
+  --border2: #adb5bd;
+  --border3: #868e96;
+  --text: #212529;
+  --text2: #495057;
+  --text3: #6c757d;
+  --accent-dim: rgba(108,99,255,0.1);
+  --accent-glow: rgba(108,99,255,0.15);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+  transition: background 0.3s, color 0.3s;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border3); border-radius: 3px; }
+
+/* ── HEADER ── */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+.logo {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--accent), #a78bfa);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+.header-title { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+.header-sub { color: var(--text3); font-size: 12px; margin-left: 2px; }
+
+/* Theme Toggle Button */
+.theme-toggle {
+  margin-left: auto;
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+.theme-toggle:hover {
+  background: var(--surface4);
+}
+
+.header-badge {
+  font-size: 11px;
+  background: var(--accent-dim);
+  color: var(--accent2);
+  border: 1px solid rgba(108,99,255,0.25);
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* ── MAIN ── */
+main { max-width: 1080px; margin: 0 auto; padding: 28px 24px 48px; }
+
+/* ── DROP ZONE ── */
+#drop-zone {
+  border: 2px dashed var(--border2);
+  border-radius: var(--r-lg);
+  padding: 44px 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  background: var(--surface);
+  position: relative;
+  margin-bottom: 24px;
+}
+#drop-zone:hover, #drop-zone.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+#drop-zone input[type=file] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+}
+.drop-icon { font-size: 36px; margin-bottom: 10px; display: block; }
+.drop-title { font-size: 16px; font-weight: 600; margin-bottom: 5px; }
+.drop-sub { color: var(--text2); font-size: 12.5px; }
+.drop-sub strong { color: var(--accent2); font-weight: 600; }
+
+/* ── TOOLBAR ── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.toolbar-group {
+  display: flex;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 3px;
+  align-items: center;
+}
+.toolbar-label { font-size: 12px; color: var(--text2); margin: 0 6px 0 8px; font-weight: 500; }
+select.btn {
+  appearance: none;
+  background: var(--surface3);
+  padding-right: 28px;
+  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%238f8ca8%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+.file-count {
+  margin-left: auto;
+  color: var(--text2);
+  font-size: 12px;
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 13px;
+  font-weight: 500;
+}
+
+/* ── BUTTONS ── */
+.btn {
+  border: 1px solid var(--border2);
+  background: var(--surface3);
+  color: var(--text);
+  border-radius: var(--r-sm);
+  padding: 7px 13px;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.btn:hover { background: var(--surface4); border-color: var(--border3); }
+.btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.accent:hover { background: var(--accent2); border-color: var(--accent2); }
+.btn.danger { border-color: rgba(255,94,110,0.35); color: var(--red); background: transparent; }
+.btn.danger:hover { background: var(--red-dim); border-color: var(--red); }
+.btn:disabled { opacity: 0.38; cursor: not-allowed; pointer-events: none; }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--text2); }
+.btn.ghost:hover { background: var(--surface3); border-color: var(--border); color: var(--text); }
+.toolbar-group .btn { border: none; background: transparent; border-radius: 4px; padding: 5px 10px; }
+.toolbar-group .btn:hover { background: var(--surface3); color: var(--text); }
+
+/* Icon button */
+.btn-icon {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text3);
+  border-radius: var(--r-sm);
+  width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.12s;
+  flex-shrink: 0;
+}
+.btn-icon:hover { border-color: var(--border2); color: var(--text2); background: var(--surface3); }
+.btn-icon.accent-hover:hover { border-color: var(--accent); color: var(--accent2); background: var(--accent-dim); }
+.btn-icon.danger-hover:hover { border-color: rgba(255,94,110,0.4); color: var(--red); background: var(--red-dim); }
+
+/* ── FILE LIST ── */
+#file-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.file-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  transition: border-color 0.15s, background 0.15s;
+  user-select: none;
+  position: relative;
+}
+.file-card.dragging { opacity: 0.45; border-color: var(--accent); }
+.file-card.drag-target { border-color: var(--accent); background: var(--accent-dim); }
+.drag-handle {
+  color: var(--text3);
+  cursor: grab;
+  padding: 4px 3px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: color 0.12s;
+}
+.drag-handle:hover { color: var(--text2); }
+.drag-handle span { display: block; width: 15px; height: 1.5px; background: currentColor; border-radius: 2px; }
+.file-order {
+  width: 22px; height: 22px;
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text3);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.file-thumb {
+  width: 44px; height: 52px;
+  background: var(--surface3);
+  border-radius: 5px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.file-thumb canvas, .file-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.file-info { flex: 1; min-width: 0; }
+.file-name {
+  font-weight: 500;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 5px;
+  color: var(--text);
+}
+.file-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.badge {
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  background: var(--surface3);
+  color: var(--text2);
+}
+.badge.rot { border-color: rgba(240,169,40,0.35); color: var(--amber); background: var(--amber-dim); }
+.badge.del { border-color: rgba(255,94,110,0.3); color: var(--red); background: var(--red-dim); }
+.badge.edited { border-color: rgba(108,99,255,0.35); color: var(--accent2); background: var(--accent-dim); }
+.file-actions { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+.file-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+
+/* ── OUTPUT ── */
+#output-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px 20px;
+  margin-top: 4px;
+  display: none;
+}
+#output-section.visible { display: block; }
+.output-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 10px; }
+.output-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.output-name-input {
+  flex: 1; min-width: 200px;
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  border-radius: var(--r-sm);
+  padding: 9px 13px;
+  font-size: 13.5px;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.15s;
+}
+.output-name-input:focus { border-color: var(--accent); }
+.progress-wrap { margin-top: 14px; display: none; }
+.progress-wrap.visible { display: block; }
+.progress-bar { height: 3px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.3s; }
+.status-text { font-size: 12px; color: var(--text2); margin-top: 8px; }
+
+/* ── MODALS (General) ── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.82);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 999;
+  padding: 16px;
+  backdrop-filter: blur(2px);
+}
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--r-lg);
+  width: 100%; max-width: 820px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.7);
+}
+.modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+}
+.modal-header h2 { font-size: 15px; font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── PDF MODAL ── */
+.modal-page-count { font-size: 12px; color: var(--text3); background: var(--surface3); border: 1px solid var(--border); border-radius: 20px; padding: 2px 10px; }
+.page-toolbar { padding: 14px 18px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+.pt-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pt-sep { width: 1px; height: 24px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
+.pt-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); margin-right: 2px; }
+.sel-info { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--accent2); background: var(--accent-dim); border: 1px solid rgba(108,99,255,0.2); border-radius: 20px; padding: 3px 11px; }
+.modal-body { padding: 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px;}
+.pages-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 10px; }
+.page-card { background: var(--surface2); border: 2px solid var(--border); border-radius: 9px; padding: 7px; text-align: center; cursor: pointer; transition: border-color 0.13s, background 0.13s, opacity 0.13s; position: relative; user-select: none; }
+.page-card:hover { border-color: var(--border3); }
+.page-card.selected { border-color: var(--accent); background: var(--accent-dim); }
+.page-card.deleted { opacity: 0.28; border-style: dashed; filter: grayscale(0.6); }
+.page-card.pg-drag-over { border-color: var(--accent2); background: var(--accent-glow); }
+.page-card.pg-dragging { opacity: 0.35; border-color: var(--accent); }
+.page-thumb { width: 100%; aspect-ratio: 0.77; background: var(--surface3); border-radius: 5px; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; overflow: hidden; position: relative; }
+.page-thumb canvas { max-width: 100%; max-height: 100%; display: block; }
+.page-num { font-size: 11px; color: var(--text2); font-weight: 500; }
+.page-badges { position: absolute; top: 4px; right: 4px; display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
+.pg-badge { border-radius: 3px; font-size: 9.5px; padding: 1px 5px; font-weight: 700; line-height: 1.4; }
+.pg-badge.rot { background: var(--amber); color: #1a1100; }
+.pg-badge.del { background: var(--red); color: #fff; }
+.pg-badge.idx { background: var(--accent); color: #fff; }
+
+/* ── IMAGE EDIT MODAL ── */
+.editor-container { width: 100%; height: 420px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; position: relative; }
+.editor-container img { max-width: 100%; display: block; }
+.edit-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; background: var(--surface2); padding: 12px 16px; border-radius: var(--r-sm); border: 1px solid var(--border); }
+.ctrl-group { display: flex; align-items: center; gap: 6px; }
+.slider-container { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 150px; }
+.slider-container label { font-size: 12px; font-weight: 600; color: var(--text2); }
+input[type=range] { flex: 1; accent-color: var(--accent); background: var(--surface4); height: 4px; border-radius: 2px; outline: none; appearance: none; }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; background: var(--accent); border-radius: 50%; cursor: pointer; }
+
+.modal-footer { padding: 13px 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.modal-footer-left { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.modal-footer-right { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(64px);
+  background: var(--surface2); border: 1px solid var(--border2); border-radius: 9px;
+  padding: 11px 20px; font-size: 13px; color: var(--text); box-shadow: 0 8px 40px rgba(0,0,0,0.55);
+  transition: transform 0.28s cubic-bezier(.22,.68,0,1.2); z-index: 9999; white-space: nowrap;
+  display: flex; align-items: center; gap: 8px;
+}
+#toast.show { transform: translateX(-50%) translateY(0); }
+#toast.success { border-color: rgba(54,217,122,0.45); color: var(--green); }
+#toast.error { border-color: rgba(255,94,110,0.45); color: var(--red); }
+
+/* ── FOOTER ── */
+.page-footer { text-align: center; padding: 20px; color: var(--text3); font-size: 12px; border-top: 1px solid var(--border); margin-top: 32px; }
+.page-footer strong { color: var(--text2); }
+#empty-hint { text-align: center; padding: 28px; color: var(--text3); font-size: 13px; display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🗂️</div>
+  <div>
+    <span class="header-title">PDFMatrix</span>
+    <span class="header-sub">for PDF Operations </span>
+  </div>
+  
+  <button class="theme-toggle" onclick="toggleTheme()">🌓 Theme</button>
+  <span class="header-badge">🔒 100% Secure</span>
+</header>
+
+<main>
+
+  <div id="drop-zone">
+    <input type="file" id="file-input" accept=".pdf, image/*" multiple>
+    <span class="drop-icon">📂</span>
+    <div class="drop-title">Drop PDFs or Images here, or click to browse</div>
+    <div class="drop-sub">Mix & Match PDF and Image files · <strong>Nothing leaves your device</strong></div>
+  </div>
+
+  <div class="toolbar" id="main-toolbar" style="display:none">
+    <div class="toolbar-group">
+      <button class="btn ghost" onclick="sortByName()">🔤 Name</button>
+      <button class="btn ghost" onclick="reverseOrder()">🔁 Reverse</button>
+    </div>
+    <div class="toolbar-group" style="margin-left: 6px;">
+      <span class="toolbar-label">Image Format:</span>
+      <select id="pdf-orientation" class="btn ghost" style="padding: 5px 30px 5px 10px; border: none; background-color: var(--surface3);">
+        <option value="portrait">A4 Portrait</option>
+        <option value="landscape">A4 Landscape</option>
+      </select>
+    </div>
+    <button class="btn danger" style="margin-left:auto" onclick="clearAll()">🗑 Clear all</button>
+    <span class="file-count" id="file-count" style="margin-left: 6px;">0 files</span>
+  </div>
+
+  <div id="file-list"></div>
+  <div id="empty-hint">Add PDF or Image files above to get started.</div>
+
+  <div id="output-section">
+    <div class="output-label">Output file</div>
+    <div class="output-row">
+      <input type="text" class="output-name-input" id="output-name" placeholder="universal_merged.pdf">
+      <button class="btn accent" onclick="generateUnifiedPDF()" id="merge-btn">⚡ Merge &amp; Download</button>
+    </div>
+    <div class="progress-wrap" id="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      <div class="status-text" id="status-text"></div>
+    </div>
+  </div>
+
+</main>
+
+<div class="page-footer">
+  Developed by <strong>Bajrang Lal Meena</strong> · PDF & Image Assembler
+</div>
+
+<!-- ========================================== -->
+<!-- PDF PAGE MANAGER MODAL                     -->
+<!-- ========================================== -->
+<div class="modal-overlay" id="page-modal" style="display:none" onclick="closeModalOnOverlay(event, 'page-modal')">
+  <div class="modal" onclick="e=>e.stopPropagation()">
+    <div class="modal-header">
+      <h2 id="pdf-modal-title">Manage PDF Pages</h2>
+      <span class="modal-page-count" id="modal-page-count"></span>
+      <button class="btn-icon danger-hover" onclick="closePageModal()" title="Close" style="margin-left:6px">✕</button>
+    </div>
+    <div class="page-toolbar">
+      <div class="pt-row">
+        <span class="pt-label">Select</span>
+        <button class="btn ghost" onclick="selectAllPages()">All</button>
+        <button class="btn ghost" onclick="deselectAllPages()">None</button>
+        <button class="btn ghost" onclick="invertSelection()">Invert</button>
+        <div class="pt-sep"></div>
+        <span class="pt-label">Rotate</span>
+        <button class="btn ghost" onclick="rotateSelected(90)" title="90° clockwise">↻ 90°</button>
+        <button class="btn ghost" onclick="rotateSelected(180)">↻ 180°</button>
+        <button class="btn ghost" onclick="rotateSelected(270)" title="270° CW = 90° CCW">↺ 90°</button>
+        <div class="pt-sep"></div>
+        <button class="btn danger" onclick="deleteSelected()">🗑 Delete</button>
+        
+        <button class="btn accent" onclick="extractSelected()" style="margin-left: 6px; padding: 4px 10px;">📥 Extract</button>
+        <button class="btn accent" onclick="previewSelected()" style="margin-left: 6px; padding: 4px 10px; background:var(--surface3); color:var(--text); border-color:var(--border);">🔍 Preview</button>
+        
+        <!-- MOVE TO TARGET PAGE -->
+        <div class="pt-sep"></div>
+        <span class="pt-label">Move To</span>
+        <input type="number" id="move-to-page" min="1" placeholder="Pg #" style="width: 50px; padding: 4px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface3); color: var(--text); font-family: inherit; font-size: 12px; outline: none;">
+        <button class="btn ghost" onclick="moveSelectedToPage()" style="padding: 4px 8px;">Move</button>
+
+        <span class="sel-info" id="page-selection-info">0 selected</span>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="pages-grid" id="pages-grid"></div>
+    </div>
+    <div class="modal-footer">
+      <div class="modal-footer-left">
+        <label class="btn ghost" style="cursor:pointer">
+          ➕ Insert PDF
+          <input type="file" accept=".pdf" style="display:none" onchange="insertPDFPages(event)">
+        </label>
+        <button class="btn ghost" onclick="restoreDeleted()">♻ Restore deleted</button>
+      </div>
+      <div class="modal-footer-right">
+        <button class="btn ghost" onclick="closePageModal()">Cancel</button>
+        <button class="btn accent" onclick="applyPageChanges()">✓ Apply changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================== -->
+<!-- IMAGE EDIT MODAL                           -->
+<!-- ========================================== -->
+<div class="modal-overlay" id="edit-modal" style="display:none" onclick="closeModalOnOverlay(event, 'edit-modal')">
+  <div class="modal" onclick="e=>e.stopPropagation()">
+    <div class="modal-header">
+      <h2 id="img-modal-title">Edit Image</h2>
+      <button class="btn-icon danger-hover" onclick="closeEditModal()" title="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="editor-container">
+        <img id="cropper-image" src="" alt="Editor">
+      </div>
+      <div class="edit-controls">
+        <div class="ctrl-group">
+          <button class="btn ghost" onclick="rotateImage(-90)" title="Rotate Left">↺ 90°</button>
+          <button class="btn ghost" onclick="rotateImage(90)" title="Rotate Right">↻ 90°</button>
+        </div>
+        <div class="pt-sep"></div>
+        <div class="ctrl-group">
+          <button class="btn ghost" onclick="setCropRatio(NaN)" title="Free Crop">Free</button>
+          <button class="btn ghost" onclick="setCropRatio(1)" title="1:1 Square">1:1</button>
+          <button class="btn ghost" onclick="setCropRatio(4/3)" title="4:3 Ratio">4:3</button>
+          <button class="btn ghost" onclick="setCropRatio(16/9)" title="16:9 Ratio">16:9</button>
+        </div>
+        <div class="pt-sep"></div>
+        <div class="slider-container">
+          <label for="contrast-slider">Contrast</label>
+          <input type="range" id="contrast-slider" min="0" max="200" value="100" oninput="updateContrastPreview()">
+          <span id="contrast-val" style="font-size:12px; color:var(--text2); width: 30px;">100%</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <div class="modal-footer-right">
+        <button class="btn ghost" onclick="closeEditModal()">Cancel</button>
+        <button class="btn accent" onclick="applyImageEdits()">✓ Apply Edits</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================== -->
+<!-- UPDATED PREVIEW OVERLAY MODAL (SCROLLABLE) -->
+<!-- ========================================== -->
+<div class="modal-overlay" id="preview-modal" style="display:none; z-index:1000;" onclick="this.style.display='none'">
+  <div style="background:var(--surface); padding:10px; border-radius:10px; width:95vw; max-width:900px; height:95vh; display:flex; flex-direction:column; position:relative;" onclick="e=>e.stopPropagation()">
+      <button class="btn-icon danger-hover" onclick="document.getElementById('preview-modal').style.display='none'" style="position:absolute; right:15px; top:15px; background:var(--surface2); z-index:10;">✕</button>
+      <div id="preview-container" style="flex:1; overflow:auto; display:flex; flex-direction:column; align-items:center; padding:40px 20px; gap:20px;">
+          <!-- High-res preview images will load here -->
+      </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── THEME LOGIC ──────────────────────────────────────────────────────────────
+function toggleTheme() {
+    document.body.classList.toggle('light-mode');
+    localStorage.setItem('theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+}
+
+// Load saved theme on startup
+if (localStorage.getItem('theme') === 'light') {
+    document.body.classList.add('light-mode');
+}
+
+// Configure PDF.js worker
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+let files = [];
+let nextId = 0;
+let dragSrc = null;
+
+// Modals State
+let modalFileId = null;
+let modalPages = [];
+let selectedPageIndices = new Set();
+let pgDragSrc = null;
+let cropper = null;
+let editingFileId = null;
+
+// ── FILE INPUT ──────────────────────────────────────────────────────────────
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  addFiles([...e.dataTransfer.files]);
+});
+fileInput.addEventListener('change', e => { addFiles([...e.target.files]); fileInput.value = ''; });
+
+async function addFiles(newFiles) {
+  for (const file of newFiles) {
+    if (file.type === 'application/pdf') {
+      const bytes = await file.arrayBuffer();
+      let pageCount = 0;
+      try {
+        const pdf = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+        pageCount = pdf.getPageCount();
+      } catch(e) { showToast('Could not read PDF: ' + file.name, 'error'); continue; }
+      
+      files.push({ 
+        id: nextId++, type: 'pdf', file, name: file.name, pdfBytes: bytes, pageCount,
+        rotations: Array(pageCount).fill(0), deleted: Array(pageCount).fill(false) 
+      });
+
+    } else if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      const dataUrl = await new Promise((resolve, reject) => {
+        reader.onload = e => resolve(e.target.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      files.push({
+        id: nextId++, type: 'image', file, name: file.name,
+        originalDataUrl: dataUrl, currentDataUrl: dataUrl, isEdited: false
+      });
+    }
+  }
+  if (files.length > 0 && !document.getElementById('output-name').value) {
+    setOutputName(files[0].name);
+  }
+  renderFileList(); 
+  updateUI();
+}
+
+function setOutputName(name) {
+  const baseName = name.substring(0, name.lastIndexOf('.')) || name;
+  document.getElementById('output-name').value = baseName + '_universal.pdf';
+}
+
+// ── FILE LIST ───────────────────────────────────────────────────────────────
+function renderFileList() {
+  const list = document.getElementById('file-list');
+  list.innerHTML = '';
+  if (!files.length) { document.getElementById('empty-hint').style.display = 'block'; return; }
+  document.getElementById('empty-hint').style.display = 'none';
+
+  files.forEach((f, i) => {
+    const card = document.createElement('div');
+    card.className = 'file-card';
+    card.draggable = true;
+    card.dataset.id = f.id;
+
+    let metaHtml = '';
+    let thumbHtml = '';
+    let actionBtn = '';
+
+    if (f.type === 'pdf') {
+      const activePages = f.deleted.filter(d => !d).length;
+      const deletedCount = f.deleted.filter(Boolean).length;
+      const rotated = f.rotations.some(r => r !== 0);
+      
+      metaHtml = `
+        <span class="badge" style="background:rgba(255,94,110,0.1);color:var(--red);border-color:rgba(255,94,110,0.3)">PDF</span>
+        <span class="badge">${activePages}/${f.pageCount} pages</span>
+        ${rotated ? `<span class="badge rot">↻ rotated</span>` : ''}
+        ${deletedCount ? `<span class="badge del">−${deletedCount} deleted</span>` : ''}
+        <span class="badge">${formatSize(f.file.size)}</span>
+      `;
+      thumbHtml = `<div class="file-thumb" id="thumb-${f.id}"><span style="font-size:20px;opacity:0.5">📄</span></div>`;
+      actionBtn = `<button class="btn-icon accent-hover" onclick="openPageModal(${f.id})" title="Manage Pages">⚙️</button>`;
+      
+      renderPdfThumb(f);
+
+    } else if (f.type === 'image') {
+      metaHtml = `
+        <span class="badge" style="background:rgba(54,217,122,0.1);color:var(--green);border-color:rgba(54,217,122,0.3)">IMG</span>
+        <span class="badge">${formatSize(f.file.size)}</span>
+        ${f.isEdited ? `<span class="badge edited">✏️ Edited</span>` : ''}
+      `;
+      thumbHtml = `<div class="file-thumb"><img src="${f.currentDataUrl}"></div>`;
+      actionBtn = `<button class="btn-icon accent-hover" onclick="openEditModal(${f.id})" title="Edit Image">⚙️</button>`;
+    }
+
+    card.innerHTML = `
+      <div class="drag-handle" title="Drag to reorder"><span></span><span></span><span></span></div>
+      <div class="file-order">${i + 1}</div>
+      ${thumbHtml}
+      <div class="file-info">
+        <div class="file-name" title="${esc(f.name)}">${esc(f.name)}</div>
+        <div class="file-meta">${metaHtml}</div>
+      </div>
+      <div class="file-actions">
+        ${actionBtn}
+        <div class="file-sep"></div>
+        <button class="btn-icon accent-hover" onclick="moveFile(${f.id},-1)" title="Move up" ${i===0?'disabled style="opacity:0.25"':''}>↑</button>
+        <button class="btn-icon accent-hover" onclick="moveFile(${f.id},1)" title="Move down" ${i===files.length-1?'disabled style="opacity:0.25"':''}>↓</button>
+        <div class="file-sep"></div>
+        <button class="btn-icon danger-hover" onclick="removeFile(${f.id})" title="Remove">✕</button>
+      </div>`;
+
+    card.addEventListener('dragstart', () => { dragSrc = f.id; card.classList.add('dragging'); });
+    card.addEventListener('dragend', () => { card.classList.remove('dragging'); clearDragTargets(); });
+    card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('drag-target'); });
+    card.addEventListener('dragleave', () => card.classList.remove('drag-target'));
+    card.addEventListener('drop', e => {
+      e.preventDefault(); card.classList.remove('drag-target');
+      if (dragSrc === f.id) return;
+      const from = files.findIndex(x => x.id === dragSrc);
+      const [moved] = files.splice(from, 1);
+      files.splice(i, 0, moved);
+      renderFileList();
+    });
+
+    list.appendChild(card);
+  });
+}
+
+async function renderPdfThumb(f) {
+  try {
+    const doc = await pdfjsLib.getDocument({ data: f.pdfBytes.slice(0) }).promise;
+    const page = await doc.getPage(1);
+    const vp = page.getViewport({ scale: 1 });
+    const scale = Math.min(44 / vp.width, 52 / vp.height);
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.width = viewport.width; canvas.height = viewport.height;
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    
+    const el = document.getElementById(`thumb-${f.id}`);
+    if (el) { el.innerHTML = ''; el.appendChild(canvas); }
+  } catch(e) {}
+}
+
+function clearDragTargets() { document.querySelectorAll('.drag-target,.pg-drag-over').forEach(el => el.classList.remove('drag-target','pg-drag-over')); }
+
+function updateUI() {
+  const has = files.length > 0;
+  document.getElementById('main-toolbar').style.display = has ? 'flex' : 'none';
+  document.getElementById('output-section').classList.toggle('visible', has);
+  document.getElementById('file-count').textContent = `${files.length} file${files.length!==1?'s':''}`;
+}
+function removeFile(id) { files = files.filter(f=>f.id!==id); if(!files.length) document.getElementById('output-name').value=''; renderFileList(); updateUI(); }
+function moveFile(id, dir) { const i=files.findIndex(f=>f.id===id),n=i+dir; if(n<0||n>=files.length)return; [files[i],files[n]]=[files[n],files[i]]; renderFileList(); }
+function clearAll() { files=[]; document.getElementById('output-name').value=''; renderFileList(); updateUI(); }
+function sortByName() { files.sort((a,b)=>a.name.localeCompare(b.name)); renderFileList(); }
+function reverseOrder() { files.reverse(); renderFileList(); }
+
+function closeModalOnOverlay(e, modalId) { if (e.target.id === modalId) { if (modalId === 'page-modal') closePageModal(); else closeEditModal(); } }
+
+// ── PDF PAGE MODAL LOGIC ────────────────────────────────────────────────────
+async function openPageModal(id) {
+  modalFileId = id;
+  const f = files.find(x => x.id === id);
+  if (!f || f.type !== 'pdf') return;
+  
+  document.getElementById('pdf-modal-title').textContent = f.name;
+  document.getElementById('page-modal').style.display = 'flex';
+  document.getElementById('pages-grid').innerHTML = '<p style="color:var(--text2);font-size:13px;padding:8px">Loading pages…</p>';
+  document.getElementById('move-to-page').value = ''; 
+  selectedPageIndices = new Set();
+
+  modalPages = Array.from({ length: f.pageCount }, (_, i) => ({
+    pageIndex: i, deleted: f.deleted[i], rotation: f.rotations[i],
+  }));
+  await renderPageGrid(f);
+}
+
+let thumbCache = new Map();
+let thumbCacheFileId = null; 
+let pdfDocCache = null;      
+
+async function getPdfDoc(f) {
+  if (pdfDocCache && thumbCacheFileId === f.id) return pdfDocCache;
+  thumbCacheFileId = f.id;
+  thumbCache.clear();
+  pdfDocCache = null;
+  try {
+    pdfDocCache = await pdfjsLib.getDocument({ data: f.pdfBytes.slice(0) }).promise;
+  } catch(e) { }
+  return pdfDocCache;
+}
+
+async function getThumbDataURL(pdfDoc, originalPageIndex, rotation) {
+  const cacheKey = `${originalPageIndex}_${rotation}`;
+  if (thumbCache.has(cacheKey)) return thumbCache.get(cacheKey);
+  try {
+    const page = await pdfDoc.getPage(originalPageIndex + 1);
+    const vp = page.getViewport({ scale: 1 });
+    const scale = 94 / Math.max(vp.width, vp.height);
+    const viewport = page.getViewport({ scale, rotation });
+    const canvas = document.createElement('canvas');
+    canvas.width = viewport.width; canvas.height = viewport.height;
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    const dataURL = canvas.toDataURL();
+    thumbCache.set(cacheKey, dataURL);
+    return dataURL;
+  } catch(e) { return null; }
+}
+
+async function renderPageGrid(f) {
+  const grid = document.getElementById('pages-grid');
+  grid.innerHTML = '';
+  updatePageSelInfo();
+  document.getElementById('modal-page-count').textContent = `${modalPages.length} pages`;
+
+  const pdfDoc = await getPdfDoc(f);
+  if (!pdfDoc) return;
+
+  const cardEls = [];
+  for (let i = 0; i < modalPages.length; i++) {
+    const pg = modalPages[i];
+    const card = buildPageCard(i, pg, f, pdfDoc);
+    grid.appendChild(card);
+    cardEls.push({ card, pg, i });
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const card = entry.target;
+      const idx = parseInt(card.dataset.idx);
+      const pg = modalPages[idx];
+      if (!pg) return;
+      const thumbEl = card.querySelector('.page-thumb');
+      if (!thumbEl || thumbEl.dataset.loaded === '1') return;
+      thumbEl.dataset.loaded = '1';
+      observer.unobserve(card);
+      getThumbDataURL(pdfDoc, pg.pageIndex, pg.rotation).then(dataURL => {
+        if (!dataURL || !grid.contains(card)) return;
+        const img = document.createElement('img');
+        img.src = dataURL;
+        img.style.cssText = 'max-width:100%;max-height:100%;display:block;';
+        thumbEl.innerHTML = '';
+        thumbEl.appendChild(img);
+        refreshBadges(card, pg);
+      });
+    });
+  }, { root: document.querySelector('.modal-body'), rootMargin: '200px' });
+
+  cardEls.forEach(({ card }) => observer.observe(card));
+}
+
+function buildPageCard(i, pg, f, pdfDoc) {
+  const card = document.createElement('div');
+  card.className = 'page-card' +
+    (pg.deleted ? ' deleted' : '') +
+    (selectedPageIndices.has(i) ? ' selected' : '');
+  card.dataset.idx = i;
+  card.draggable = true;
+
+  card.addEventListener('click', () => {
+    const pos = parseInt(card.dataset.idx);
+    if (selectedPageIndices.has(pos)) selectedPageIndices.delete(pos);
+    else selectedPageIndices.add(pos);
+    card.classList.toggle('selected', selectedPageIndices.has(pos));
+    updatePageSelInfo();
+  });
+
+  card.addEventListener('dragstart', e => {
+    pgDragSrc = parseInt(card.dataset.idx);
+    card.classList.add('pg-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.stopPropagation();
+  });
+  card.addEventListener('dragend', e => {
+    card.classList.remove('pg-dragging');
+    document.querySelectorAll('.pg-drag-over').forEach(el => el.classList.remove('pg-drag-over'));
+    e.stopPropagation();
+  });
+  card.addEventListener('dragover', e => {
+    e.preventDefault(); e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    document.querySelectorAll('.pg-drag-over').forEach(el => el.classList.remove('pg-drag-over'));
+    card.classList.add('pg-drag-over');
+  });
+  card.addEventListener('dragleave', () => card.classList.remove('pg-drag-over'));
+  
+  card.addEventListener('drop', e => {
+    e.preventDefault(); e.stopPropagation();
+    card.classList.remove('pg-drag-over');
+    const toIdx = parseInt(card.dataset.idx);
+    if (pgDragSrc === null || pgDragSrc === toIdx) return;
+    
+    let itemsToMove = selectedPageIndices.has(pgDragSrc) ? Array.from(selectedPageIndices).sort((a,b)=>a-b) : [pgDragSrc];
+    let movedPages = itemsToMove.map(idx => modalPages[idx]);
+
+    itemsToMove.slice().reverse().forEach(idx => {
+      modalPages.splice(idx, 1);
+    });
+
+    let numRemovedBefore = itemsToMove.filter(idx => idx < toIdx).length;
+    let actualInsertPos = toIdx - numRemovedBefore;
+    if (actualInsertPos < 0) actualInsertPos = 0;
+
+    modalPages.splice(actualInsertPos, 0, ...movedPages);
+
+    selectedPageIndices.clear();
+    for(let k=0; k<movedPages.length; k++){
+      selectedPageIndices.add(actualInsertPos + k);
+    }
+
+    pgDragSrc = null;
+    renderPageGrid(f);
+  });
+
+  const thumb = document.createElement('div');
+  thumb.className = 'page-thumb';
+  thumb.innerHTML = `<span style="font-size:22px;opacity:.2">📄</span>`;
+
+  const badges = document.createElement('div');
+  badges.className = 'page-badges';
+  refreshBadges(card, pg, badges);
+  thumb.appendChild(badges);
+  card.appendChild(thumb);
+
+  const num = document.createElement('div');
+  num.className = 'page-num';
+  num.textContent = `Page ${pg.pageIndex + 1}`;
+  num.title = `Current position: ${i + 1}`;
+  card.appendChild(num);
+
+  return card;
+}
+
+function refreshBadges(card, pg, badgesEl) {
+  const b = badgesEl || card.querySelector('.page-badges');
+  if (!b) return;
+  b.innerHTML = '';
+  if (pg.rotation !== 0) {
+    const s = document.createElement('span');
+    s.className = 'pg-badge rot'; s.textContent = pg.rotation + '°';
+    b.appendChild(s);
+  }
+  if (pg.deleted) {
+    const s = document.createElement('span');
+    s.className = 'pg-badge del'; s.textContent = 'DEL';
+    b.appendChild(s);
+  }
+}
+
+function updateCardsInPlace() {
+  document.querySelectorAll('.page-card').forEach(card => {
+    const pos = parseInt(card.dataset.idx);
+    const pg = modalPages[pos];
+    if (!pg) return;
+    card.classList.toggle('deleted', pg.deleted);
+    card.classList.toggle('selected', selectedPageIndices.has(pos));
+    refreshBadges(card, pg);
+    const num = card.querySelector('.page-num');
+    if (num) {
+      num.textContent = `Page ${pg.pageIndex + 1}`;
+      num.title = `Current position: ${pos + 1}`;
+    }
+  });
+  updatePageSelInfo();
+}
+
+function updatePageSelInfo() {
+  document.getElementById('page-selection-info').textContent = `${selectedPageIndices.size} selected`;
+}
+
+function selectAllPages() {
+  modalPages.forEach((_, i) => selectedPageIndices.add(i));
+  document.querySelectorAll('.page-card').forEach(c => {
+    const pos = parseInt(c.dataset.idx);
+    if (modalPages[pos]) c.classList.add('selected');
+  });
+  updatePageSelInfo();
+}
+
+function deselectAllPages() {
+  selectedPageIndices.clear();
+  document.querySelectorAll('.page-card').forEach(c => c.classList.remove('selected'));
+  updatePageSelInfo();
+}
+
+function invertSelection() {
+  const newSel = new Set();
+  modalPages.forEach((_, i) => { if (!selectedPageIndices.has(i)) newSel.add(i); });
+  selectedPageIndices = newSel;
+  document.querySelectorAll('.page-card').forEach(c => {
+    const pos = parseInt(c.dataset.idx);
+    c.classList.toggle('selected', selectedPageIndices.has(pos));
+  });
+  updatePageSelInfo();
+}
+
+function rotateSelected(deg) {
+  if (!selectedPageIndices.size) { showToast('Select pages first', 'error'); return; }
+  selectedPageIndices.forEach(i => {
+    modalPages[i].rotation = (modalPages[i].rotation + deg) % 360;
+    const cacheKeyOld = `${modalPages[i].pageIndex}_${(modalPages[i].rotation - deg + 360) % 360}`;
+    thumbCache.delete(cacheKeyOld);
+  });
+  updateCardsInPlace();
+  document.querySelectorAll('.page-card').forEach(card => {
+    const pos = parseInt(card.dataset.idx);
+    if (selectedPageIndices.has(pos)) {
+      const thumb = card.querySelector('.page-thumb');
+      if (thumb) { thumb.dataset.loaded = '0'; thumb.innerHTML = `<span style="font-size:22px;opacity:.2">📄</span>`; }
+    }
+  });
+  const f = files.find(x => x.id === modalFileId);
+  if (f) triggerLazyReload(f);
+}
+
+async function triggerLazyReload(f) {
+  const pdfDoc = await getPdfDoc(f);
+  if (!pdfDoc) return;
+  const grid = document.getElementById('pages-grid');
+  document.querySelectorAll('.page-card').forEach(card => {
+    const thumb = card.querySelector('.page-thumb');
+    if (!thumb || thumb.dataset.loaded !== '0') return;
+    const pos = parseInt(card.dataset.idx);
+    const pg = modalPages[pos];
+    if (!pg) return;
+    thumb.dataset.loaded = '1';
+    getThumbDataURL(pdfDoc, pg.pageIndex, pg.rotation).then(dataURL => {
+      if (!dataURL || !grid.contains(card)) return;
+      const img = document.createElement('img');
+      img.src = dataURL;
+      img.style.cssText = 'max-width:100%;max-height:100%;display:block;';
+      thumb.innerHTML = '';
+      thumb.appendChild(img);
+      refreshBadges(card, pg);
+    });
+  });
+}
+
+function deleteSelected() {
+  if (!selectedPageIndices.size) { showToast('Select pages first', 'error'); return; }
+  selectedPageIndices.forEach(i => { modalPages[i].deleted = true; });
+  updateCardsInPlace();
+  showToast(`${selectedPageIndices.size} page${selectedPageIndices.size > 1 ? 's' : ''} marked for deletion`);
+}
+
+function restoreDeleted() {
+  modalPages.forEach(pg => { pg.deleted = false; });
+  updateCardsInPlace();
+  showToast('All pages restored');
+}
+function closePageModal() { document.getElementById('page-modal').style.display = 'none'; }
+
+
+// ── MOVE TO TARGET PAGE LOGIC ──
+function moveSelectedToPage() {
+  if (!selectedPageIndices.size) {
+    showToast('Select pages to move first', 'error');
+    return;
+  }
+  
+  const input = document.getElementById('move-to-page');
+  let targetPos = parseInt(input.value);
+
+  if (isNaN(targetPos) || targetPos < 1) {
+    showToast('Enter a valid page number', 'error');
+    return;
+  }
+
+  targetPos = Math.min(targetPos - 1, modalPages.length);
+
+  const selectedArr = Array.from(selectedPageIndices).sort((a, b) => a - b);
+  const movedPages = selectedArr.map(idx => modalPages[idx]);
+
+  selectedArr.slice().reverse().forEach(idx => {
+    modalPages.splice(idx, 1);
+  });
+
+  const numRemovedBefore = selectedArr.filter(idx => idx < targetPos).length;
+  let actualInsertPos = targetPos - numRemovedBefore;
+  if (actualInsertPos < 0) actualInsertPos = 0;
+
+  modalPages.splice(actualInsertPos, 0, ...movedPages);
+
+  selectedPageIndices.clear();
+  for(let k=0; k<movedPages.length; k++){
+    selectedPageIndices.add(actualInsertPos + k);
+  }
+
+  const f = files.find(x => x.id === modalFileId);
+  renderPageGrid(f);
+  input.value = ''; 
+  showToast(`Moved ${movedPages.length} page(s) to position ${actualInsertPos + 1}`, 'success');
+}
+
+
+// ── UPDATED PREVIEW FEATURE (SCROLLABLE MULTI-PAGE) ──
+async function previewSelected() {
+  if (!selectedPageIndices.size) { 
+    showToast('Select pages to preview', 'error'); 
+    return; 
+  }
+
+  const f = files.find(x => x.id === modalFileId);
+  if (!f) return;
+  const pdfDoc = await getPdfDoc(f);
+  if (!pdfDoc) return;
+
+  document.getElementById('preview-modal').style.display = 'flex';
+  const container = document.getElementById('preview-container');
+  
+  container.innerHTML = '<p style="color:var(--text2); margin-top:50px;">Loading high-res preview (' + selectedPageIndices.size + ' pages)...</p>';
+
+  const sortedSelected = Array.from(selectedPageIndices).sort((a,b)=>a-b);
+
+  try {
+    container.innerHTML = ''; 
+    for (let i = 0; i < sortedSelected.length; i++) {
+      const pg = modalPages[sortedSelected[i]];
+      const page = await pdfDoc.getPage(pg.pageIndex + 1);
+      const viewport = page.getViewport({ scale: 1.5, rotation: pg.rotation }); 
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width; 
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+
+      canvas.style.cssText = 'max-width:100%; height:auto; border-radius:4px; box-shadow:0 5px 15px rgba(0,0,0,0.3); background:white;';
+      container.appendChild(canvas);
+    }
+  } catch(e) {
+    container.innerHTML = '<p style="color:var(--red); margin-top:50px;">Failed to load preview</p>';
+  }
+}
+
+async function extractSelected() {
+  if (!selectedPageIndices.size) { 
+    showToast('Select pages to extract first', 'error'); 
+    return; 
+  }
+
+  const f = files.find(x => x.id === modalFileId);
+  if (!f) return;
+
+  const previewTab = window.open('', '_blank');
+  if (previewTab) {
+    previewTab.document.write('<h2 style="font-family:sans-serif; text-align:center; margin-top:50px; color:#555;">Generating PDF... Please wait.</h2>');
+  } else {
+    showToast('Please allow pop-ups to extract', 'error');
+    return;
+  }
+
+  showToast('Extracting pages...', '');
+
+  try {
+    const srcDoc = await PDFLib.PDFDocument.load(f.pdfBytes.slice(0), { ignoreEncryption: true });
+    const newDoc = await PDFLib.PDFDocument.create();
+    const indicesToExtract = Array.from(selectedPageIndices).sort((a, b) => a - b);
+    
+    const copiedPages = await newDoc.copyPages(srcDoc, indicesToExtract.map(i => modalPages[i].pageIndex));
+    
+    copiedPages.forEach((page, ci) => {
+      const rot = modalPages[indicesToExtract[ci]].rotation;
+      if (rot) page.setRotation(PDFLib.degrees((page.getRotation().angle + rot) % 360));
+      newDoc.addPage(page);
+    });
+    
+    const pdfBytes = await newDoc.save();
+    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    
+    previewTab.location.href = url;
+    showToast('Extracted to new tab ✓', 'success');
+    deselectAllPages(); 
+    
+  } catch(e) {
+    if (previewTab) previewTab.close();
+    showToast('Extraction failed: ' + e.message, 'error');
+  }
+}
+
+async function insertPDFPages(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  event.target.value = '';
+  const bytes = await file.arrayBuffer();
+  let count = 0;
+  try {
+    const pdf = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+    count = pdf.getPageCount();
+  } catch(e) { showToast('Could not read PDF', 'error'); return; }
+
+  const f = files.find(x => x.id === modalFileId);
+  const basePdf = await PDFLib.PDFDocument.load(f.pdfBytes.slice(0));
+  const insPdf = await PDFLib.PDFDocument.load(bytes);
+  const copied = await basePdf.copyPages(insPdf, insPdf.getPageIndices());
+  copied.forEach(p => basePdf.addPage(p));
+  f.pdfBytes = await basePdf.save();
+  f.pageCount += count;
+  f.rotations.push(...Array(count).fill(0));
+  f.deleted.push(...Array(count).fill(false));
+  
+  let insertPos = modalPages.length;
+  if (selectedPageIndices.size > 0) {
+    insertPos = Math.max(...Array.from(selectedPageIndices)) + 1;
+  }
+  
+  modalPages.splice(insertPos, 0, ...Array.from({ length: count }, (_, k) => ({ pageIndex: f.pageCount - count + k, deleted: false, rotation: 0 })));
+
+  pdfDocCache = null;
+  thumbCacheFileId = null;
+
+  renderPageGrid(f);
+  showToast(`Inserted ${count} pages`);
+}
+
+async function applyPageChanges() {
+  const f = files.find(x => x.id === modalFileId);
+  if (!f) return;
+  const srcDoc = await PDFLib.PDFDocument.load(f.pdfBytes.slice(0), { ignoreEncryption: true });
+  const newDoc = await PDFLib.PDFDocument.create();
+  const activePages = modalPages.filter(p => !p.deleted);
+  const copiedPages = await newDoc.copyPages(srcDoc, activePages.map(p => p.pageIndex));
+  copiedPages.forEach((page, ci) => {
+    const rot = activePages[ci].rotation;
+    if (rot) page.setRotation(PDFLib.degrees((page.getRotation().angle + rot) % 360));
+    newDoc.addPage(page);
+  });
+  f.pdfBytes = await newDoc.save();
+  f.pageCount = activePages.length;
+  f.rotations = Array(f.pageCount).fill(0);
+  f.deleted = Array(f.pageCount).fill(false);
+  closePageModal();
+  renderFileList();
+  showToast('Page changes applied ✓', 'success');
+}
+
+// ── IMAGE EDIT MODAL LOGIC ──────────────────────────────────────────────────
+function openEditModal(id) {
+  editingFileId = id;
+  const f = files.find(x => x.id === id);
+  if (!f || f.type !== 'image') return;
+  
+  document.getElementById('img-modal-title').textContent = `Edit: ${f.name}`;
+  document.getElementById('edit-modal').style.display = 'flex';
+  
+  document.getElementById('contrast-slider').value = 100;
+  document.getElementById('contrast-val').textContent = '100%';
+
+  const imgEl = document.getElementById('cropper-image');
+  imgEl.src = f.originalDataUrl;
+  
+  if (cropper) cropper.destroy();
+  imgEl.onload = () => {
+    cropper = new Cropper(imgEl, { viewMode: 1, background: false, autoCropArea: 1, responsive: true });
+    updateContrastPreview();
+  };
+}
+
+function closeEditModal() { document.getElementById('edit-modal').style.display = 'none'; if (cropper) cropper.destroy(); cropper = null; }
+function rotateImage(degree) { if (cropper) cropper.rotate(degree); }
+function setCropRatio(ratio) { if (cropper) cropper.setAspectRatio(ratio); }
+function updateContrastPreview() {
+  const val = document.getElementById('contrast-slider').value;
+  document.getElementById('contrast-val').textContent = val + '%';
+  document.querySelectorAll('.cropper-view-box img, .cropper-canvas img').forEach(img => img.style.filter = `contrast(${val}%)`);
+}
+
+function applyImageEdits() {
+  const f = files.find(x => x.id === editingFileId);
+  if (!f || !cropper) return;
+
+  const croppedCanvas = cropper.getCroppedCanvas();
+  const contrastVal = document.getElementById('contrast-slider').value;
+  
+  const finalCanvas = document.createElement('canvas');
+  finalCanvas.width = croppedCanvas.width;
+  finalCanvas.height = croppedCanvas.height;
+  const ctx = finalCanvas.getContext('2d');
+  
+  if (contrastVal !== "100") ctx.filter = `contrast(${contrastVal}%)`;
+  ctx.drawImage(croppedCanvas, 0, 0);
+
+  f.currentDataUrl = finalCanvas.toDataURL('image/jpeg', 0.95);
+  f.isEdited = true;
+
+  closeEditModal();
+  renderFileList();
+  showToast('Image updated', 'success');
+}
+
+// ── HELPER: Safely convert Data URL to ArrayBuffer without using fetch ──
+function getArrayBufferFromDataUrl(dataUrl) {
+  const b64 = dataUrl.split(',')[1];
+  const str = window.atob(b64);
+  const arr = new Uint8Array(str.length);
+  for(let i = 0; i < str.length; i++) {
+    arr[i] = str.charCodeAt(i);
+  }
+  return arr.buffer;
+}
+
+// ── UNIFIED MERGE LOGIC ──────────────────────────────────────────────────────
+async function generateUnifiedPDF() {
+  if (!files.length) { showToast('Add at least one file', 'error'); return; }
+  const btn = document.getElementById('merge-btn');
+  btn.disabled = true;
+  
+  const wrap = document.getElementById('progress-wrap');
+  const fill = document.getElementById('progress-fill');
+  const status = document.getElementById('status-text');
+  wrap.classList.add('visible');
+  fill.style.width = '0%';
+
+  try {
+    const merged = await PDFLib.PDFDocument.create();
+    
+    // Page dimensions for images
+    const orientation = document.getElementById('pdf-orientation').value;
+    const A4_PORTRAIT = [595.28, 841.89];
+    const A4_LANDSCAPE = [841.89, 595.28];
+    const pageSize = orientation === 'portrait' ? A4_PORTRAIT : A4_LANDSCAPE;
+
+    for (let fi = 0; fi < files.length; fi++) {
+      const f = files[fi];
+      status.textContent = `Processing ${f.name}…`;
+      fill.style.width = `${Math.round((fi / files.length) * 90)}%`;
+      
+      if (f.type === 'pdf') {
+        // Process PDF
+        const srcDoc = await PDFLib.PDFDocument.load(f.pdfBytes.slice(0), { ignoreEncryption: true });
+        const activeIdx = [];
+        for (let pi = 0; pi < f.pageCount; pi++) if (!f.deleted[pi]) activeIdx.push(pi);
+        const copied = await merged.copyPages(srcDoc, activeIdx);
+        copied.forEach((page, ci) => {
+          const rot = f.rotations[activeIdx[ci]] || 0;
+          if (rot) page.setRotation(PDFLib.degrees((page.getRotation().angle + rot) % 360));
+          merged.addPage(page);
+        });
+
+      } else if (f.type === 'image') {
+        // Process Image
+        let imgBytes = getArrayBufferFromDataUrl(f.currentDataUrl);
+        let pdfImage;
+        
+        try {
+          if (f.currentDataUrl.startsWith('data:image/png')) {
+            pdfImage = await merged.embedPng(imgBytes);
+          } else {
+            pdfImage = await merged.embedJpg(imgBytes);
+          }
+        } catch (embedError) {
+          const tempImg = new Image();
+          tempImg.src = f.currentDataUrl;
+          await new Promise((res, rej) => { tempImg.onload = res; tempImg.onerror = rej; });
+          
+          const cvs = document.createElement('canvas');
+          cvs.width = tempImg.width; 
+          cvs.height = tempImg.height;
+          cvs.getContext('2d').drawImage(tempImg, 0, 0);
+          
+          const safeDataUrl = cvs.toDataURL('image/jpeg', 0.95);
+          const safeBytes = getArrayBufferFromDataUrl(safeDataUrl);
+          pdfImage = await merged.embedJpg(safeBytes);
+        }
+
+        const page = merged.addPage(pageSize);
+        const margin = 20;
+        const maxW = pageSize[0] - (margin * 2);
+        const maxH = pageSize[1] - (margin * 2);
+        
+        const imgDims = pdfImage.scale(1);
+        const scaleFactor = Math.min(maxW / imgDims.width, maxH / imgDims.height);
+        
+        const drawWidth = imgDims.width * scaleFactor;
+        const drawHeight = imgDims.height * scaleFactor;
+        
+        page.drawImage(pdfImage, {
+          x: (pageSize[0] - drawWidth) / 2,
+          y: (pageSize[1] - drawHeight) / 2,
+          width: drawWidth,
+          height: drawHeight,
+        });
+      }
+    }
+
+    fill.style.width = '95%';
+    status.textContent = 'Saving Unified PDF…';
+    
+    const bytes = await merged.save();
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    let name = document.getElementById('output-name').value.trim() || 'universal_merged.pdf';
+    if (!name.toLowerCase().endsWith('.pdf')) name += '.pdf';
+    a.href = url; a.download = name; a.click();
+    URL.revokeObjectURL(url);
+    
+    fill.style.width = '100%';
+    status.textContent = `✓ Done — ${formatSize(bytes.length)} · ${merged.getPageCount()} pages`;
+    showToast(`Downloaded: ${name}`, 'success');
+    
+  } catch(e) {
+    const errMsg = e.message || (typeof e === 'string' ? e : 'Unknown Error Occurred');
+    status.textContent = 'Error: ' + errMsg;
+    showToast('Merge failed: ' + errMsg, 'error');
+    console.error(e);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ── UTILS ────────────────────────────────────────────────────────────────────
+function formatSize(b) { if (b < 1024) return b + ' B'; if (b < 1048576) return (b/1024).toFixed(1) + ' KB'; return (b/1048576).toFixed(2) + ' MB'; }
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+let toastTimer;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show' + (type ? ' ' + type : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, 3400);
+}
+</script>
+</body>
+</html>
